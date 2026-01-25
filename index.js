@@ -1,10 +1,95 @@
+import { getAdditionalUserInfo } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+
 // create constants for the parts that the user can interact with
 const ingredientsInput = document.getElementById("ingredientsInput");
 const addButton = document.getElementById("addButton");
 
 const ingredientsList = document.getElementById("ingredientsList");
 const searchButton = document.getElementById("searchButton");
+const signInButton = document.getElementById("signInButton");
 
+
+
+// Firebase
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBZNa-12Cj1EQKGSfDVactKKPe5uaruwnw",
+    authDomain: "recipe-and-meal-planner-70b6e.firebaseapp.com",
+    projectId: "recipe-and-meal-planner-70b6e",
+    storageBucket: "recipe-and-meal-planner-70b6e.firebasestorage.app",
+    messagingSenderId: "290154095094",
+    appId: "1:290154095094:web:c9f69ae1bdf675d80e67d7",
+    measurementId: "G-ZJS6BM1QWQ"
+};
+
+// Initialize Firebase and services that are going to be used
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
+
+// Authentication with google pop up, happens when user clicks button top right to sign in/out
+// Maybe have a variable that tracks the state of whether the user is signed in or not, then change text
+const auth = getAuth();
+
+signInButton.onclick = function() {
+    signInWithPopup(auth, provider)
+    .then((result) => {
+        // This gives you a Google Access Token. You can use it to access the Google API.
+        const credential = GoogleAuthProvider.credentialFromResult(result);
+        const token = credential.accessToken;
+        // The signed-in user info.
+        const user = result.user;
+        // IdP data available using getAdditionalUserInfo(result)
+        // ...
+        console.log(result)
+        console.log(getAdditionalUserInfo(result));
+        console.log("hello")
+    }).catch((error) => {
+        // Handle Errors here.
+        const errorCode = error.code;
+        const errorMessage = error.message;
+        // The email of the user's account used.
+        const email = error.customData.email;
+        // The AuthCredential type that was used.
+        const credential = GoogleAuthProvider.credentialFromError(error);
+        // ...
+    });
+}
+
+//variables to hold users' information
+
+// If the user is authenticated then we can access their data in firestore
+onAuthStateChanged(auth, (user) => {
+    if (user) {
+        // User is signed in, see docs for a list of available properties
+        // https://firebase.google.com/docs/reference/js/auth.user
+        const uid = user.uid;
+        // ...
+    } else {
+        // User is signed out
+        // ...
+    }
+});
+
+// Firestore stores data in Documents, which are stored in Collections
+try {
+    const docRef = await addDoc(collection(db, "users"), { //adds to a db named "users" (creates one if does not yet exist)
+        first: "Jason",
+        last: "Vo"
+    });
+} catch (e) {
+    console.log("Error adding to document: ", e);
+}
+
+
+
+
+
+// App functionality (JS)
 
 //array to hold the ingredients, will be used with search functionality later with API
 let ingredientsArray = [];
@@ -127,3 +212,17 @@ searchButton.onclick = function () {
 
 
 }
+
+
+
+
+
+// functionality for users to click star button to save recipes onto another html document that holds the data for their saved recipes and pulls them back up
+// also maybe a button to load more results and clear current
+// additional button to suggest ingredients based on cuisine and/or preferences (ollama, smart recipe suggestions suggest types of meals i can cook based on ingredients/cuisine)
+// firebase for user authentication and loading different data sets of favorited recipes
+// deploy using aws
+// allow a meal planning page where users can add their favorite recipes to each day (breakfast lunch dinnner)
+// this page will also have a button where you can edit and modify, also a button where it can surpirse you and
+// generate a meal plan for a week randomly, based on goals (protein, cut, bulk, vegan, cuisines like asian, greek, etc)
+
